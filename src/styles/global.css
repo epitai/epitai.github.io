@@ -1,0 +1,74 @@
+/* Styles globaux : Tailwind, polices, couleurs de base et grain de fond.
+   Les styles propres à une section sont dans son dossier (ex. sections/hero/hero.css). */
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Tektur", sans-serif;
+  --font-sans: "Tektur", sans-serif;
+  --color-obsidian: #050506;
+  --color-ivory: #f4f4f2;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-obsidian);
+    color: var(--color-ivory);
+    font-family: var(--font-sans);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+}
+
+/* Grain mat très fin, fixe, sur toute la page */
+.viewport-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+  opacity: 0.085;
+  mix-blend-mode: soft-light;
+}
+
+/* Halo diffus et sans bordure qui s'allume brièvement lorsqu'on navigue vers une section */
+@keyframes section-highlight-pulse {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.section-highlight {
+  position: relative;
+}
+
+.section-highlight::before {
+  content: "";
+  position: absolute;
+  inset: -24px -32px;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 70% 65% at 50% 50%,
+    rgba(244, 244, 242, 0.11) 0%,
+    rgba(244, 244, 242, 0.04) 45%,
+    transparent 75%
+  );
+  animation: section-highlight-pulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-highlight::before {
+    animation: none;
+    opacity: 0;
+  }
+}
