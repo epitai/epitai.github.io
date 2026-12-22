@@ -29,6 +29,26 @@
   animation: canvas-reveal 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Halo radial ambiant déplacé sur le GPU (évite createRadialGradient plein écran chaque frame) */
+.vector-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 112vmax;
+  height: 112vmax;
+  margin-top: -56vmax;
+  margin-left: -56vmax;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+  background: radial-gradient(
+    circle at center,
+    rgba(244, 244, 242, 0.045) 0%,
+    rgba(244, 244, 242, 0.014) 45%,
+    rgba(5, 5, 6, 0) 100%
+  );
+}
+
 @keyframes canvas-reveal {
   from {
     opacity: 0;

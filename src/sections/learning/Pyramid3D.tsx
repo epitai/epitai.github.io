@@ -77,17 +77,23 @@ interface TierRuntime {
 export interface Pyramid3DProps {
   activeTier?: number | null;
   onHoverTier?: (tierIndex: number | null) => void;
+  onSelectTier?: (tierIndex: number | null) => void;
 }
 
-export function Pyramid3D({ activeTier = null, onHoverTier }: Pyramid3DProps) {
+export function Pyramid3D({ activeTier = null, onHoverTier, onSelectTier }: Pyramid3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const activeTierRef = useRef<number | null>(activeTier);
   const onHoverTierRef = useRef(onHoverTier);
+  const onSelectTierRef = useRef(onSelectTier);
   const triggerRenderRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     onHoverTierRef.current = onHoverTier;
   }, [onHoverTier]);
+
+  useEffect(() => {
+    onSelectTierRef.current = onSelectTier;
+  }, [onSelectTier]);
 
   useEffect(() => {
     activeTierRef.current = activeTier;
@@ -404,27 +410,31 @@ export function Pyramid3D({ activeTier = null, onHoverTier }: Pyramid3DProps) {
       });
     };
 
+    const hitTestTier = (clientX: number, clientY: number): number | null => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const insideCanvas =
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom;
+      if (!insideCanvas) return null;
+
+      ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(hitMeshes, false);
+      return hits.length > 0 ? (hits[0].object.userData.tierIndex as number) : null;
+    };
+
     const handleGlobalPointerMove = (e: PointerEvent) => {
+      // Sur tactile, on laisse le tap (click) gérer la sélection plutôt que le drag de scroll
+      if (e.pointerType === 'touch') return;
+
       // Orientation responds smoothly to mouse position across the entire viewport
       pointer.tx = THREE.MathUtils.clamp((e.clientX / window.innerWidth - 0.5) * 2, -1, 1);
       pointer.ty = THREE.MathUtils.clamp((e.clientY / window.innerHeight - 0.5) * 2, -1, 1);
 
-      // Tier lift & highlight raycasting runs only when pointer is actually over the pyramid canvas
-      const rect = renderer.domElement.getBoundingClientRect();
-      const insideCanvas =
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top &&
-        e.clientY <= rect.bottom;
-
-      let nextIndex: number | null = null;
-      if (insideCanvas) {
-        ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(ndc, camera);
-        const hits = raycaster.intersectObjects(hitMeshes, false);
-        nextIndex = hits.length > 0 ? (hits[0].object.userData.tierIndex as number) : null;
-      }
+      const nextIndex = hitTestTier(e.clientX, e.clientY);
 
       if (nextIndex !== hoveredIndex) {
         hoveredIndex = nextIndex;
@@ -432,6 +442,12 @@ export function Pyramid3D({ activeTier = null, onHoverTier }: Pyramid3DProps) {
         onHoverTierRef.current?.(nextIndex);
       }
 
+      requestRender();
+    };
+
+    const handleClick = (e: MouseEvent) => {
+      const tappedIndex = hitTestTier(e.clientX, e.clientY);
+      onSelectTierRef.current?.(tappedIndex);
       requestRender();
     };
 
@@ -471,6 +487,7 @@ export function Pyramid3D({ activeTier = null, onHoverTier }: Pyramid3DProps) {
     window.addEventListener('pointermove', handleGlobalPointerMove, { passive: true });
     document.addEventListener('pointerleave', handlePointerLeave);
     window.addEventListener('resize', handleResize);
+    renderer.domElement.addEventListener('click', handleClick);
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
@@ -485,6 +502,7 @@ export function Pyramid3D({ activeTier = null, onHoverTier }: Pyramid3DProps) {
       window.removeEventListener('pointermove', handleGlobalPointerMove);
       document.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('resize', handleResize);
+      renderer.domElement.removeEventListener('click', handleClick);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
 
